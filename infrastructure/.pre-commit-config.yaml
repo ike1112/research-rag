@@ -1,0 +1,88 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: check-merge-conflict
+      - id: debug-statements
+      - id: mixed-line-ending
+
+  - repo: https://github.com/psf/black
+    rev: 23.12.1
+    hooks:
+      - id: black
+        language_version: python3.12
+        args: ['--line-length=100']
+
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.0.0
+    hooks:
+      - id: flake8
+        args: ['--max-line-length=100', '--extend-ignore=E203,W503']
+
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        args: ['--profile=black', '--line-length=100']
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.8.0
+    hooks:
+      - id: mypy
+        additional_dependencies: [boto3-stubs, types-requests]
+        args: ['--ignore-missing-imports']
+
+  - repo: https://github.com/pylint-dev/pylint
+    rev: v3.0.3
+    hooks:
+      - id: pylint
+        args: ['--max-line-length=100', '--disable=C0111,R0903']
+
+  - repo: https://github.com/aws-cloudformation/cfn-lint
+    rev: v0.85.0
+    hooks:
+      - id: cfn-lint
+        files: cdk.out/.*\.template\.json$
+
+  # Unit Tests
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest
+        entry: bash -c 'cd infrastructure && pytest tests/unit -v --cov=stacks --cov=config'
+        language: system
+        pass_filenames: false
+        always_run: true
+
+  # CDK Synth
+  - repo: local
+    hooks:
+      - id: cdk-synth
+        name: CDK Synth
+        entry: bash -c 'cd infrastructure && cdk synth --quiet'
+        language: system
+        pass_filenames: false
+        always_run: true
+
+  # Security Scanning
+  - repo: https://github.com/bridgecrewio/checkov
+    rev: 3.1.49
+    hooks:
+      - id: checkov
+        args: ['--directory=infrastructure/', '--framework=cloudformation', '--soft-fail']
+        always_run: true
+
+  - repo: local
+    hooks:
+      - id: cfn-nag
+        name: CFN Nag Security Scan
+        entry: bash -c 'cd infrastructure && docker run --rm -v $(pwd)/cdk.out:/templates stelligent/cfn_nag /templates/*.template.json || true'
+        language: system
+        pass_filenames: false
+        always_run: true
