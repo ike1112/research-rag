@@ -53,8 +53,8 @@ class TestNetworkStack:
         """Test security groups are created"""
         template = assertions.Template.from_stack(network_stack)
 
-        # Should have at least RDS, OpenSearch, and MWAA security groups
-        template.resource_count_is("AWS::EC2::SecurityGroup", 3)
+        # Should have RDS and MWAA security groups (OpenSearch Serverless doesn't need VPC SG)
+        template.resource_count_is("AWS::EC2::SecurityGroup", 2)
 
     def test_rds_security_group_ingress(self, network_stack):
         """Test RDS security group has correct ingress rules"""
@@ -70,17 +70,15 @@ class TestNetworkStack:
             },
         )
 
-    def test_opensearch_security_group_ingress(self, network_stack):
-        """Test OpenSearch security group has correct ingress rules"""
+    def test_mwaa_self_referencing_rule(self, network_stack):
+        """Test MWAA security group has self-referencing rule"""
         template = assertions.Template.from_stack(network_stack)
 
-        # Check for HTTPS port ingress from MWAA
+        # Check for MWAA self-referencing rule (required for worker communication)
         template.has_resource_properties(
             "AWS::EC2::SecurityGroupIngress",
             {
-                "IpProtocol": "tcp",
-                "FromPort": 443,
-                "ToPort": 443,
+                "IpProtocol": "-1",  # All traffic
             },
         )
 

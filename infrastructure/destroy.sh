@@ -22,11 +22,11 @@ echo "  Account: $AWS_ACCOUNT"
 echo "  Region: $AWS_REGION"
 
 echo -e "\n${YELLOW}Stacks to be destroyed:${NC}"
-echo "  1. research-rag-dev-workflow (MWAA)"
-echo "  2. research-rag-dev-search (OpenSearch)"
-echo "  3. research-rag-dev-data (RDS PostgreSQL - with final snapshot)"
-echo "  4. research-rag-dev-observability (CloudWatch)"
-echo "  5. research-rag-dev-network (VPC)"
+echo "  1. research-rag-workflow-dev (MWAA)"
+echo "  2. research-rag-search-dev (OpenSearch)"
+echo "  3. research-rag-data-dev (RDS PostgreSQL - with final snapshot)"
+echo "  4. research-rag-observability-dev (CloudWatch)"
+echo "  5. research-rag-network-dev (VPC)"
 
 # Double confirmation
 read -p "$(echo -e ${RED}Are you absolutely sure you want to destroy ALL infrastructure? [yes/NO]: ${NC})" -r

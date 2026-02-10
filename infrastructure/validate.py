@@ -46,7 +46,7 @@ class InfrastructureValidator:
             cursor.close()
             conn.close()
 
-            print(f"  ✓ RDS connected successfully")
+            print("  ✓ RDS connected successfully")
             print(f"  ✓ PostgreSQL version: {version.split(',')[0]}")
 
             self.results["rds"] = {"status": "success", "version": version}
@@ -62,14 +62,13 @@ class InfrastructureValidator:
         print("\n🔍 Testing OpenSearch...")
 
         try:
-            import requests
-            from requests.auth import HTTPBasicAuth
+            import requests  # pylint: disable=import-outside-toplevel
 
             # Note: You'll need to get the master password from console or update this
             response = requests.get(f"https://{endpoint}", timeout=10, verify=True)
 
             if response.status_code in [200, 401, 403]:
-                print(f"  ✓ OpenSearch endpoint is accessible")
+                print("  ✓ OpenSearch endpoint is accessible")
                 print(f"  ✓ Endpoint: https://{endpoint}")
                 print(f"  ✓ Dashboards: https://{endpoint}/_dashboards")
 
@@ -98,7 +97,7 @@ class InfrastructureValidator:
             status = environment["Status"]
             webserver_url = environment.get("WebserverUrl", "N/A")
 
-            print(f"  ✓ MWAA environment found")
+            print("  ✓ MWAA environment found")
             print(f"  ✓ Status: {status}")
             print(f"  ✓ Webserver: https://{webserver_url}")
 
@@ -136,7 +135,7 @@ class InfrastructureValidator:
             result = json.loads(response["body"].read())
             text = result["content"][0]["text"]
 
-            print(f"  ✓ Bedrock is accessible")
+            print("  ✓ Bedrock is accessible")
             print(f"  ✓ Model response: {text.strip()}")
 
             self.results["bedrock"] = {"status": "success", "response": text}
@@ -181,19 +180,19 @@ def main():
 
     try:
         # Get outputs from data stack
-        data_stack = cf_client.describe_stacks(StackName="research-rag-dev-data")
+        data_stack = cf_client.describe_stacks(StackName="research-rag-data-dev")
         data_outputs = {
             o["OutputKey"]: o["OutputValue"] for o in data_stack["Stacks"][0]["Outputs"]
         }
 
         # Get outputs from search stack
-        search_stack = cf_client.describe_stacks(StackName="research-rag-dev-search")
+        search_stack = cf_client.describe_stacks(StackName="research-rag-search-dev")
         search_outputs = {
             o["OutputKey"]: o["OutputValue"] for o in search_stack["Stacks"][0]["Outputs"]
         }
 
         # Get outputs from workflow stack
-        workflow_stack = cf_client.describe_stacks(StackName="research-rag-dev-workflow")
+        workflow_stack = cf_client.describe_stacks(StackName="research-rag-workflow-dev")
         workflow_outputs = {
             o["OutputKey"]: o["OutputValue"] for o in workflow_stack["Stacks"][0]["Outputs"]
         }

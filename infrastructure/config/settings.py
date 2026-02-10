@@ -24,7 +24,7 @@ class InfraConfig:
     # Network
     vpc_cidr: str = "10.0.0.0/16"
     max_azs: int = 2
-    nat_gateways: int = 1  # Single NAT for cost savings
+    nat_gateways: int = 2  # One NAT per AZ (required for MWAA reliability)
 
     # RDS PostgreSQL
     rds_instance_type: str = "t4g.micro"
@@ -34,11 +34,8 @@ class InfraConfig:
     rds_max_allocated_storage: int = 100
     rds_backup_retention_days: int = 7
 
-    # OpenSearch
-    opensearch_instance_type: str = "t3.small.search"
-    opensearch_instance_count: int = 1
-    opensearch_ebs_volume_size: int = 20
-    opensearch_version: str = "2.11"
+    # OpenSearch Serverless (vector search)
+    # No instance sizing needed - fully serverless and auto-scaling
 
     # MWAA (Airflow)
     mwaa_environment_class: str = "mw1.small"
@@ -87,11 +84,11 @@ class InfraConfig:
 
     def get_stack_name(self, stack_type: str) -> str:
         """Generate stack name"""
-        return f"{self.project_name}-{self.environment}-{stack_type}"
+        return f"{self.project_name}-{stack_type}-{self.environment}"
 
     def get_resource_name(self, resource_type: str) -> str:
         """Generate resource name"""
-        return f"{self.project_name}-{self.environment}-{resource_type}"
+        return f"{self.project_name}-{resource_type}-{self.environment}"
 
 
 # Default configuration instance

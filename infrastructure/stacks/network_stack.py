@@ -54,16 +54,6 @@ class NetworkStack(Stack):
             allow_all_outbound=True,
         )
 
-        # Security Group for OpenSearch
-        self.opensearch_security_group = ec2.SecurityGroup(
-            self,
-            "OpenSearchSecurityGroup",
-            vpc=self.vpc,
-            security_group_name=config.get_resource_name("opensearch-sg"),
-            description="Security group for OpenSearch",
-            allow_all_outbound=True,
-        )
-
         # Security Group for MWAA
         self.mwaa_security_group = ec2.SecurityGroup(
             self,
@@ -79,13 +69,6 @@ class NetworkStack(Stack):
             peer=self.mwaa_security_group,
             connection=ec2.Port.tcp(5432),
             description="Allow MWAA to access RDS",
-        )
-
-        # Allow MWAA to connect to OpenSearch
-        self.opensearch_security_group.add_ingress_rule(
-            peer=self.mwaa_security_group,
-            connection=ec2.Port.tcp(443),
-            description="Allow MWAA to access OpenSearch",
         )
 
         # Self-referencing rule for MWAA (required for workers)

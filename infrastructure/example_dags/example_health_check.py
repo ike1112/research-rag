@@ -82,7 +82,7 @@ def check_s3_dags_bucket(**context):
 
     # Get bucket name from environment or use default
     # In production, get this from Airflow variables
-    bucket_name = "research-rag-dev-mwaa-dags"
+    bucket_name = "research-rag-mwaa-dags-dev"
 
     try:
         response = s3_client.list_objects_v2(Bucket=bucket_name, Prefix="dags/", MaxKeys=10)

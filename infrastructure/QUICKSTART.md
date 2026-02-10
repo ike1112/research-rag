@@ -18,11 +18,11 @@ This script will:
 
 - **VPC** with public/private subnets
 - **RDS PostgreSQL** (db.t4g.micro)
-- **Amazon OpenSearch** (t3.small.search)
+- **Amazon OpenSearch Serverless** (vector search collection)
 - **MWAA** (mw1.small Airflow)
 - **CloudWatch** logs and alarms
 
-**Estimated Cost**: ~$150-200/month
+**Estimated Cost**: ~$80-120/month (varies with usage, OpenSearch Serverless scales to near-zero when idle)
 
 ## Post-Deployment
 
@@ -30,24 +30,25 @@ This script will:
 
 ```bash
 aws secretsmanager get-secret-value \
-  --secret-id research-rag-dev-rds-credentials \
+  --secret-id research-rag-rds-credentials-dev \
   --query SecretString \
   --output text | jq
 ```
 
-### 2. Access OpenSearch Dashboards
+### 2. Access OpenSearch Serverless Dashboards
 
 Get the URL from stack outputs:
 
 ```bash
 aws cloudformation describe-stacks \
-  --stack-name research-rag-dev-search \
+  --stack-name research-rag-search-dev \
   --query 'Stacks[0].Outputs[?OutputKey==`OpenSearchDashboardsURL`].OutputValue' \
   --output text
 ```
 
-Master user: `admin`
-Password: Get from OpenSearch console or reset via AWS CLI
+**Note**: OpenSearch Serverless uses IAM authentication. Access via:
+- AWS Console → OpenSearch Service → Collections
+- Or use IAM credentials with the OpenSearch API client
 
 ### 3. Access MWAA Webserver
 
@@ -55,7 +56,7 @@ Get the URL from stack outputs:
 
 ```bash
 aws cloudformation describe-stacks \
-  --stack-name research-rag-dev-workflow \
+  --stack-name research-rag-workflow-dev \
   --query 'Stacks[0].Outputs[?OutputKey==`MWAAWebserverURL`].OutputValue' \
   --output text
 ```
@@ -65,7 +66,7 @@ aws cloudformation describe-stacks \
 ```bash
 # Get bucket name
 BUCKET=$(aws cloudformation describe-stacks \
-  --stack-name research-rag-dev-workflow \
+  --stack-name research-rag-workflow-dev \
   --query 'Stacks[0].Outputs[?OutputKey==`DAGsBucketName`].OutputValue' \
   --output text)
 
@@ -89,7 +90,7 @@ import boto3
 import json
 
 sm = boto3.client('secretsmanager')
-secret = sm.get_secret_value(SecretId='research-rag-dev-rds-credentials')
+secret = sm.get_secret_value(SecretId='research-rag-rds-credentials-dev')
 creds = json.loads(secret['SecretString'])
 
 rds_endpoint = "YOUR_RDS_ENDPOINT"  # From stack outputs
@@ -120,7 +121,7 @@ Check CloudFormation console for detailed errors:
 
 ```bash
 aws cloudformation describe-stack-events \
-  --stack-name research-rag-dev-STACKNAME \
+  --stack-name research-rag-STACKNAME-dev \
   --max-items 20
 ```
 
@@ -130,7 +131,7 @@ OpenSearch takes 15-30 minutes to provision. Check status:
 
 ```bash
 aws opensearch describe-domain \
-  --domain-name research-rag-dev-opensearch \
+  --domain-name research-rag-opensearch-dev \
   --query 'DomainStatus.Processing'
 ```
 
@@ -140,7 +141,7 @@ MWAA can take 20-30 minutes to create. Check status:
 
 ```bash
 aws mwaa get-environment \
-  --name research-rag-dev-airflow \
+  --name research-rag-airflow-dev \
   --query 'Environment.Status'
 ```
 

@@ -56,6 +56,7 @@ if ! aws cloudformation describe-stacks --stack-name CDKToolkit --region $AWS_RE
     echo -e "${YELLOW}CDK not bootstrapped. Bootstrapping now...${NC}"
     cdk bootstrap aws://$AWS_ACCOUNT/$AWS_REGION
     echo -e "${GREEN}✓ CDK bootstrapped${NC}"
+
 else
     echo -e "${GREEN}✓ CDK already bootstrapped${NC}"
 fi
@@ -68,19 +69,11 @@ echo -e "${GREEN}✓ Templates synthesized${NC}"
 # Show deployment plan
 echo -e "\n${YELLOW}Deployment Plan:${NC}"
 echo "  The following stacks will be deployed:"
-echo "    1. research-rag-dev-network (VPC, Security Groups)"
-echo "    2. research-rag-dev-data (RDS PostgreSQL)"
-echo "    3. research-rag-dev-search (OpenSearch)"
-echo "    4. research-rag-dev-workflow (MWAA)"
-echo "    5. research-rag-dev-observability (CloudWatch)"
-
-# Prompt for confirmation
-read -p "$(echo -e ${YELLOW}Do you want to proceed with deployment? [y/N]: ${NC})" -n 1 -r
-echo
-if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-    echo -e "${YELLOW}Deployment cancelled.${NC}"
-    exit 0
-fi
+echo "    1. research-rag-network-dev (VPC, Security Groups)"
+echo "    2. research-rag-data-dev (RDS PostgreSQL)"
+echo "    3. research-rag-search-dev (OpenSearch)"
+echo "    4. research-rag-workflow-dev (MWAA)"
+echo "    5. research-rag-observability-dev (CloudWatch)"
 
 # Deploy stacks
 echo -e "\n${YELLOW}Deploying infrastructure...${NC}"
@@ -93,25 +86,25 @@ echo -e "\n${YELLOW}Retrieving stack outputs...${NC}"
 
 echo -e "\n${GREEN}RDS PostgreSQL:${NC}"
 aws cloudformation describe-stacks \
-  --stack-name research-rag-dev-data \
+  --stack-name research-rag-data-dev \
   --query 'Stacks[0].Outputs' \
   --output table 2>/dev/null || echo "  Stack not found or no outputs"
 
 echo -e "\n${GREEN}OpenSearch:${NC}"
 aws cloudformation describe-stacks \
-  --stack-name research-rag-dev-search \
+  --stack-name research-rag-search-dev \
   --query 'Stacks[0].Outputs' \
   --output table 2>/dev/null || echo "  Stack not found or no outputs"
 
 echo -e "\n${GREEN}MWAA:${NC}"
 aws cloudformation describe-stacks \
-  --stack-name research-rag-dev-workflow \
+  --stack-name research-rag-workflow-dev \
   --query 'Stacks[0].Outputs' \
   --output table 2>/dev/null || echo "  Stack not found or no outputs"
 
 echo -e "\n${YELLOW}Next Steps:${NC}"
 echo "  1. Check the outputs above for service endpoints"
-echo "  2. Get RDS credentials: aws secretsmanager get-secret-value --secret-id research-rag-dev-rds-credentials"
+echo "  2. Get RDS credentials: aws secretsmanager get-secret-value --secret-id research-rag-rds-credentials-dev"
 echo "  3. Access MWAA webserver using the URL above"
 echo "  4. Run the Week 1 notebook to validate all services"
 

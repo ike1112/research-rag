@@ -7,6 +7,7 @@ from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_mwaa as mwaa
 from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_s3_deployment as s3deploy
 from constructs import Construct
 
 from config import InfraConfig
@@ -40,6 +41,37 @@ class WorkflowStack(Stack):
             auto_delete_objects=True,
         )
 
+        # Add bucket policy to allow MWAA service access
+        self.dags_bucket.add_to_resource_policy(
+            iam.PolicyStatement(
+                effect=iam.Effect.ALLOW,
+                principals=[iam.ServicePrincipal("airflow.amazonaws.com")],
+                actions=[
+                    "s3:GetObject*",
+                    "s3:GetBucket*",
+                    "s3:List*",
+                ],
+                resources=[
+                    self.dags_bucket.bucket_arn,
+                    f"{self.dags_bucket.bucket_arn}/*",
+                ],
+                conditions={
+                    "StringEquals": {
+                        "aws:SourceAccount": self.account,
+                    }
+                },
+            )
+        )
+
+        # Deploy initial DAG files
+        dags_deployment = s3deploy.BucketDeployment(
+            self,
+            "DeployDAGs",
+            sources=[s3deploy.Source.asset("./example_dags")],
+            destination_bucket=self.dags_bucket,
+            destination_key_prefix="dags",
+        )
+
         # Create execution role for MWAA
         self.execution_role = iam.Role(
             self,
@@ -54,8 +86,22 @@ class WorkflowStack(Stack):
             ],
         )
 
-        # Add permissions for DAGs bucket
-        self.dags_bucket.grant_read_write(self.execution_role)
+        # Add S3 permissions for DAGs bucket (explicit for MWAA requirements)
+        self.execution_role.add_to_policy(
+            iam.PolicyStatement(
+                effect=iam.Effect.ALLOW,
+                actions=[
+                    "s3:GetObject*",
+                    "s3:GetBucket*",
+                    "s3:List*",
+                    "s3:PutObject*",
+                ],
+                resources=[
+                    self.dags_bucket.bucket_arn,
+                    f"{self.dags_bucket.bucket_arn}/*",
+                ],
+            )
+        )
 
         # Add permissions for Bedrock
         self.execution_role.add_to_policy(
@@ -78,8 +124,25 @@ class WorkflowStack(Stack):
                     "secretsmanager:DescribeSecret",
                 ],
                 resources=[
-                    f"arn:aws:secretsmanager:{self.region}:{self.account}:secret:{config.project_name}-*"
+                    (
+                        f"arn:aws:secretsmanager:{self.region}:{self.account}:"
+                        f"secret:{config.project_name}-*"
+                    )
                 ],
+            )
+        )
+
+        # Add permissions for OpenSearch Serverless (for vector search)
+        self.execution_role.add_to_policy(
+            iam.PolicyStatement(
+                effect=iam.Effect.ALLOW,
+                actions=[
+                    "aoss:APIAccessAll",
+                    "aoss:List*",
+                    "aoss:Get*",
+                    "aoss:BatchGet*",
+                ],
+                resources=[f"arn:aws:aoss:{self.region}:{self.account}:collection/*"],
             )
         )
 
@@ -94,6 +157,7 @@ class WorkflowStack(Stack):
             airflow_version=config.mwaa_airflow_version,
             source_bucket_arn=self.dags_bucket.bucket_arn,
             dag_s3_path="dags",
+            requirements_s3_path="dags/requirements.txt",
             execution_role_arn=self.execution_role.role_arn,
             network_configuration=mwaa.CfnEnvironment.NetworkConfigurationProperty(
                 security_group_ids=[security_group.security_group_id],
@@ -126,6 +190,10 @@ class WorkflowStack(Stack):
                 ),
             ),
         )
+
+        # Ensure DAGs are deployed and IAM role is ready before MWAA environment starts
+        self.mwaa_environment.node.add_dependency(dags_deployment)
+        self.mwaa_environment.node.add_dependency(self.execution_role)
 
         # Outputs
         CfnOutput(

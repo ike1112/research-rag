@@ -42,19 +42,7 @@ def main():
     )
     data_stack.add_dependency(network_stack)
 
-    # Create Search Stack (OpenSearch)
-    search_stack = SearchStack(
-        app,
-        config.get_stack_name("search"),
-        config=config,
-        vpc=network_stack.vpc,
-        security_group=network_stack.opensearch_security_group,
-        env=env,
-        description="Search engine (Amazon OpenSearch)",
-    )
-    search_stack.add_dependency(network_stack)
-
-    # Create Workflow Stack (MWAA)
+    # Create Workflow Stack (MWAA) - before search stack as it provides the execution role
     workflow_stack = WorkflowStack(
         app,
         config.get_stack_name("workflow"),
@@ -66,8 +54,20 @@ def main():
     )
     workflow_stack.add_dependency(network_stack)
 
+    # Create Search Stack (OpenSearch Serverless)
+    search_stack = SearchStack(
+        app,
+        config.get_stack_name("search"),
+        config=config,
+        mwaa_execution_role=workflow_stack.execution_role,
+        env=env,
+        description="Vector search (Amazon OpenSearch Serverless)",
+    )
+    search_stack.add_dependency(workflow_stack)
+
     # Create Observability Stack (CloudWatch)
-    observability_stack = ObservabilityStack(
+    # Note: Stack variables are unused but needed for CDK app registration
+    ObservabilityStack(
         app,
         config.get_stack_name("observability"),
         config=config,

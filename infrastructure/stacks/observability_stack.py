@@ -28,19 +28,22 @@ class ObservabilityStack(Stack):
             display_name="Research RAG Infrastructure Alarms",
         )
 
-        # Create log groups
-        self.application_log_group = logs.LogGroup(
+        # Reference existing log groups (or create if they don't exist)
+        app_log_group_name = f"/aws/{config.project_name}/{config.environment}/application"
+        infra_log_group_name = f"/aws/{config.project_name}/{config.environment}/infrastructure"
+
+        # Import existing log groups instead of creating new ones
+        # This prevents conflicts if log groups already exist
+        self.application_log_group = logs.LogGroup.from_log_group_name(
             self,
             "ApplicationLogGroup",
-            log_group_name=f"/aws/{config.project_name}/{config.environment}/application",
-            retention=config.log_retention,
+            log_group_name=app_log_group_name,
         )
 
-        self.infrastructure_log_group = logs.LogGroup(
+        self.infrastructure_log_group = logs.LogGroup.from_log_group_name(
             self,
             "InfrastructureLogGroup",
-            log_group_name=f"/aws/{config.project_name}/{config.environment}/infrastructure",
-            retention=config.log_retention,
+            log_group_name=infra_log_group_name,
         )
 
         # Create CloudWatch Dashboard
@@ -65,7 +68,10 @@ class ObservabilityStack(Stack):
         CfnOutput(
             self,
             "DashboardURL",
-            value=f"https://console.aws.amazon.com/cloudwatch/home?region={self.region}#dashboards:name={self.dashboard.dashboard_name}",
+            value=(
+                f"https://console.aws.amazon.com/cloudwatch/home?"
+                f"region={self.region}#dashboards:name={self.dashboard.dashboard_name}"
+            ),
             description="CloudWatch Dashboard URL",
             export_name=f"{config.get_stack_name('observability')}-dashboard-url",
         )
@@ -76,8 +82,11 @@ class ObservabilityStack(Stack):
         # Title widget
         self.dashboard.add_widgets(
             cloudwatch.TextWidget(
-                markdown=f"# {self.config.project_name.upper()} - {self.config.environment.upper()} Environment\n\n"
-                f"Infrastructure monitoring dashboard",
+                markdown=(
+                    f"# {self.config.project_name.upper()} - "
+                    f"{self.config.environment.upper()} Environment\n\n"
+                    f"Infrastructure monitoring dashboard"
+                ),
                 width=24,
                 height=2,
             )

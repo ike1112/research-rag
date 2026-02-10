@@ -7,10 +7,17 @@ AWS CDK infrastructure for the production-grade RAG system.
 This infrastructure deploys:
 - **VPC** with public and private subnets across 2 AZs
 - **RDS PostgreSQL** (db.t4g.micro) for metadata storage
-- **Amazon OpenSearch** (t3.small.search) for hybrid search
+- **Amazon OpenSearch Serverless** (vector search) for RAG embeddings
 - **MWAA** (mw1.small) for workflow orchestration
 - **CloudWatch** for logging and monitoring
 - **Bedrock** integration for LLM inference
+
+### Key Features
+
+- **Serverless Vector Search**: OpenSearch Serverless with auto-scaling for cost-effective RAG
+- **Pay-per-use**: No fixed costs - scales to zero when idle
+- **Optimized for Embeddings**: Native vector search with k-NN algorithms
+- **Fully Managed**: No instance management, patching, or capacity planning
 
 ## Prerequisites
 
@@ -63,19 +70,19 @@ cdk deploy --all
 
 ```bash
 # Network only
-cdk deploy research-rag-dev-network
+cdk deploy research-rag-network-dev
 
 # Data (RDS)
-cdk deploy research-rag-dev-data
+cdk deploy research-rag-data-dev
 
 # Search (OpenSearch)
-cdk deploy research-rag-dev-search
+cdk deploy research-rag-search-dev
 
 # Workflow (MWAA)
-cdk deploy research-rag-dev-workflow
+cdk deploy research-rag-workflow-dev
 
 # Observability (CloudWatch)
-cdk deploy research-rag-dev-observability
+cdk deploy research-rag-observability-dev
 ```
 
 ## Stack Dependencies
@@ -126,7 +133,7 @@ cdk ls
 ### Show Stack Differences
 
 ```bash
-cdk diff research-rag-dev-data
+cdk diff research-rag-data-dev
 ```
 
 ### Destroy Infrastructure
@@ -138,7 +145,7 @@ cdk diff research-rag-dev-data
 cdk destroy --all
 
 # Destroy specific stack
-cdk destroy research-rag-dev-workflow
+cdk destroy research-rag-workflow-dev
 ```
 
 ## Security
@@ -176,14 +183,14 @@ cdk bootstrap aws://$AWS_ACCOUNT/$AWS_REGION --force
 ### Stack Stuck in UPDATE_ROLLBACK_FAILED
 
 ```bash
-aws cloudformation continue-update-rollback --stack-name research-rag-dev-network
+aws cloudformation continue-update-rollback --stack-name research-rag-network-dev
 ```
 
 ### Check Stack Events
 
 ```bash
 aws cloudformation describe-stack-events \
-  --stack-name research-rag-dev-data \
+  --stack-name research-rag-data-dev \
   --max-items 20
 ```
 
